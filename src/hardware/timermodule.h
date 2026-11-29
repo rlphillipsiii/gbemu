@@ -13,7 +13,7 @@
 #include <cstdint>
 #include <array>
 
-class MemoryController;
+#include "memorycontroller.h"
 
 using TimeoutMapArray = std::array<uint16_t, TIMEOUT_SEL_COUNT>;
 
@@ -49,10 +49,10 @@ private:
 
     MemoryController & m_memory;
 
-    uint8_t & m_divider;
-    uint8_t & m_counter;
-    uint8_t & m_modulo;
-    uint8_t & m_control;
+    MemoryController::Reference m_divider;
+    MemoryController::Reference m_counter;
+    MemoryController::Reference m_modulo;
+    MemoryController::Reference m_control;
 
     uint16_t m_ticks;
     uint16_t m_rtc;

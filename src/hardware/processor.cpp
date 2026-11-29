@@ -57,7 +57,7 @@ void Processor::Command::print() const
 string Processor::Command::str() const
 {
     const int size = 1024;
-    char buffer[size];
+    static char buffer[size];
 
     stringstream stream;
     sprintf(buffer, "PC:0x%04x SP:0x%04x IME:%d IM:0x%02x INT:0x%02x | ",
@@ -65,7 +65,7 @@ string Processor::Command::str() const
 
     sprintf(buffer, "%s %s (0x%02x): ", buffer, operation->name.c_str(), opcode);
     for (int8_t i = operation->length - 2; i >= 0; i--) {
-        sprintf(buffer, "%s %02x", buffer, operands[i]);
+      sprintf(buffer, "%s %02x", buffer, (uint8_t)operands[i]);
     }
     sprintf(buffer, "%s\n", buffer);
 
@@ -87,11 +87,11 @@ string Processor::Command::str() const
 string Processor::Command::abbrev() const
 {
     const int size = 1024;
-    char buffer[size];
+    static char buffer[size];
 
     sprintf(buffer, "%s (0x%02x): ", operation->name.c_str(), opcode);
     for (int8_t i = operation->length - 2; i >= 0; i--) {
-        sprintf(buffer, "%s %02x", buffer, operands[i]);
+      sprintf(buffer, "%s %02x", buffer, (uint8_t)operands[i]);
     }
 
     return string(buffer);
@@ -270,6 +270,7 @@ void Processor::execute(bool interrupted)
     operation->handler();
 
     // The flags register only uses the upper 4 bits, so let's go ahead and make sure
+
     // that the lower nibble is always 0.
     m_flags &= 0xF0;
 }
@@ -280,8 +281,8 @@ void Processor::cycle()
 
     // Cache the interrupt state so that we can log it and use it for debugging
     // if necessary.
-    m_iCache.status = m_interrupts.status;
-    m_iCache.mask   = m_interrupts.mask;
+    m_iCache.status = *m_interrupts.status;
+    m_iCache.mask   = *m_interrupts.mask;
 
     execute(interrupt());
 }
@@ -861,7 +862,7 @@ void Processor::stop()
     // Check the speed switch register.  If the lowest bit is clear, then stop
     // was called without requesting a speed switch change, so we'll just bail
     // now.
-    uint8_t current = m_memory.read(CGB_SPEED_SWITCH_ADDRESS);
+    uint8_t current = m_memory.peek(CGB_SPEED_SWITCH_ADDRESS);
     if (!(current & 0x01)) { return; }
 
     TimerModule::ClockSpeed speed =

@@ -14,17 +14,17 @@ MappedIO::MappedIO(
     MemoryRegion::write(JOYPAD_INPUT_ADDRESS, 0xFF);
 }
 
-uint8_t & MappedIO::read(uint16_t address)
+const uint8_t & MappedIO::read(uint16_t address)
 {
     switch (address) {
     case GPU_BG_PALETTE_DATA: {
-        uint8_t pointer = m_parent.read(GPU_BG_PALETTE_INDEX) & 0x3F;
+        uint8_t pointer = m_parent.peek(GPU_BG_PALETTE_INDEX) & 0x3F;
 
         return m_gameboy.gpu().readBgPalette(pointer);
     }
 
     case GPU_SPRITE_PALETTE_DATA: {
-        uint8_t pointer = m_parent.read(GPU_SPRITE_PALETTE_INDEX) & 0x3F;
+        uint8_t pointer = m_parent.peek(GPU_SPRITE_PALETTE_INDEX) & 0x3F;
 
         return m_gameboy.gpu().readSpritePalette(pointer);
     }
@@ -51,7 +51,7 @@ void MappedIO::write(uint16_t address, uint8_t value)
     }
 
     case GPU_BG_PALETTE_DATA: {
-        uint8_t pointer = m_parent.read(GPU_BG_PALETTE_INDEX);
+        uint8_t pointer = m_parent.peek(GPU_BG_PALETTE_INDEX);
 
         m_gameboy.gpu().writeBgPalette(pointer & 0x3F, value);
 
@@ -65,7 +65,7 @@ void MappedIO::write(uint16_t address, uint8_t value)
     }
 
     case GPU_SPRITE_PALETTE_DATA: {
-        uint8_t pointer = m_parent.read(GPU_SPRITE_PALETTE_INDEX);
+        uint8_t pointer = m_parent.peek(GPU_SPRITE_PALETTE_INDEX);
 
         m_gameboy.gpu().writeSpritePalette(pointer & 0x3F, value);
 
@@ -82,26 +82,26 @@ void MappedIO::write(uint16_t address, uint8_t value)
     case GPU_DMA_OAM: {
         uint16_t source = uint16_t(value) * 0x0100;
         for (uint16_t i = 0; i < GRAPHICS_RAM_SIZE; i++) {
-            m_parent.write(GRAPHICS_RAM_OFFSET + i, m_parent.read(source + i));
+            m_parent.write(GRAPHICS_RAM_OFFSET + i, m_parent.peek(source + i));
         }
 
         break;
     }
 
     case GPU_DMA_MODE: {
-        uint16_t sLower = m_parent.read(GPU_DMA_SRC_LOW);
-        uint16_t sUpper = m_parent.read(GPU_DMA_SRC_HIGH);
-        uint16_t dLower = m_parent.read(GPU_DMA_DEST_LOW);
-        uint16_t dUpper = m_parent.read(GPU_DMA_DEST_HIGH);
+        uint16_t sLower = m_parent.peek(GPU_DMA_SRC_LOW);
+        uint16_t sUpper = m_parent.peek(GPU_DMA_SRC_HIGH);
+        uint16_t dLower = m_parent.peek(GPU_DMA_DEST_LOW);
+        uint16_t dUpper = m_parent.peek(GPU_DMA_DEST_HIGH);
 
         uint16_t source = ((sUpper << 8) | sLower) & 0xFFF0;
         uint16_t dest   = ((dUpper << 8) | dLower) & 0xFFF0;
 
-        uint8_t mode = m_parent.read(GPU_DMA_MODE) & 0x80;
+        uint8_t mode = m_parent.peek(GPU_DMA_MODE) & 0x80;
         if (!mode) {
             uint16_t length = (value + 1) * 0x10;
             for (uint16_t i = 0; i < length; i++) {
-                m_parent.write(dest + i, m_parent.read(source + i));
+                m_parent.write(dest + i, m_parent.peek(source + i));
             }
             MemoryRegion::write(GPU_DMA_MODE, 0xFF);
         } else {

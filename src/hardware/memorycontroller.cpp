@@ -117,6 +117,28 @@ void MemoryController::write(uint16_t address, uint8_t value)
     }
 }
 
+void MemoryController::write(uint16_t address, std::function<uint8_t(uint8_t)>&& mutator)
+{
+    auto found = find(address);
+    if (!found) {
+        FATAL("Unhandled address 0x%04x\n", address);
+        return;
+    }
+
+    auto & region = found->get();
+    if (region.isWritable()) {
+        auto current = region.read(address);
+        region.write(address, mutator(current));
+    } else {
+        WARN("Attempted to write to non-writable region: 0x%04x\n", address);
+    }
+}
+
+void MemoryController::latch()
+{
+
+}
+
 const uint8_t & MemoryController::peek(uint16_t address)
 {
     auto region = find(address);
@@ -128,18 +150,18 @@ const uint8_t & MemoryController::peek(uint16_t address)
     return DUMMY;
 }
 
-uint8_t & MemoryController::read(uint16_t address)
+MemoryController::Reference MemoryController::read(uint16_t address)
 {
     auto found = find(address);
     if (found) {
         auto & region = found->get();
         if (!region.isReadOnly()) {
-            return region.read(address);
+            return Reference(*this, address);
         }
     }
 
     FATAL("Unhandled address 0x%04x\n", address);
-    return DUMMY;
+    return Reference(*this);
 }
 
 void MemoryController::saveBIOS(const string & filename)

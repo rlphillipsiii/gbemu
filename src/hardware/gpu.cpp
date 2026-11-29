@@ -123,14 +123,14 @@ void GPU::initSpriteCache()
     for (size_t i = 0; i < m_sprites.size(); i++) {
         uint16_t address = SPRITE_ATTRIBUTES_TABLE + (i * SPRITE_BYTES_PER_ATTRIBUTE);
 
-        const uint8_t & y     = m_mmc.read(address);
-        const uint8_t & x     = m_mmc.read(address + 1);
-        const uint8_t & tile  = m_mmc.read(address + 2);
-        const uint8_t & flags = m_mmc.read(address + 3);
+        const uint8_t & y     = m_mmc.peek(address);
+        const uint8_t & x     = m_mmc.peek(address + 1);
+        const uint8_t & tile  = m_mmc.peek(address + 2);
+        const uint8_t & flags = m_mmc.peek(address + 3);
 
         shared_ptr<SpriteData> data = std::make_shared<SpriteData>(*this, x, y, tile, flags);
 
-        data->mono = { &m_mmc.read(GPU_OBP1_ADDRESS), &m_mmc.read(GPU_OBP2_ADDRESS) };
+        data->mono = { &m_mmc.peek(GPU_OBP1_ADDRESS), &m_mmc.peek(GPU_OBP2_ADDRESS) };
 
         data->address = address;
         data->height  = SPRITE_HEIGHT_NORMAL;
@@ -170,7 +170,10 @@ void GPU::reset()
 
     m_state = OAM;
 
-    m_x = m_y = m_scanline = m_ticks = m_vscan = 0;
+    m_x = 0;
+    m_y = 0;
+    m_scanline = 0;
+    m_ticks = m_vscan = 0;
 }
 
 void GPU::write(uint16_t address, uint8_t value)
@@ -187,7 +190,7 @@ void GPU::write(GPU::MemoryBank selected, uint16_t index, uint8_t value)
     m_memory[int(selected)][index] = value;
 }
 
-uint8_t & GPU::read(uint16_t address)
+const uint8_t & GPU::read(uint16_t address)
 {
     MemoryBank selected = (MemoryBank)(m_mmc.read(GPU_BANK_SELECT_ADDRESS) & 0x01);
     return read(selected, address - m_offset);
@@ -208,13 +211,13 @@ GPU::RenderState GPU::next()
         if (m_ticks < HBLANK_TICKS) { break; }
 
         m_ticks -= HBLANK_TICKS;
-        return (PIXELS_PER_COL == m_scanline) ? VBLANK : OAM;
+        return (m_scanline == PIXELS_PER_COL) ? VBLANK : OAM;
     }
     case VBLANK: {
         if (m_ticks < VBLANK_TICKS) { break; }
 
         m_ticks -= VBLANK_TICKS;
-        return (SCANLINE_MAX == m_scanline) ? HBLANK : VBLANK;
+        return (m_scanline == SCANLINE_MAX) ? HBLANK : VBLANK;
     }
     case OAM: {
         if (m_ticks < OAM_TICKS) { break; }
@@ -330,7 +333,7 @@ void GPU::handleVRAM()
 
 void GPU::updateScreen()
 {
-    if (m_scanline >= PIXELS_PER_COL) { return; }
+    if (*m_scanline >= PIXELS_PER_COL) { return; }
 
     TileSetIndex set = (m_control & TILE_SET_SELECT) ? TILESET_0 : TILESET_1;
 
@@ -435,16 +438,16 @@ void GPU::drawBackground(TileSetIndex set, TileMapIndex background, TileMapIndex
     Cache winCache = { .x = 0xFFFF, .rgb = {}, .p = nullptr };
     Cache bgCache  = { .x = 0xFFFF, .rgb = {}, .p = nullptr };
 
-    uint16_t offset = m_scanline * PIXELS_PER_ROW;
+    uint16_t offset = *m_scanline * PIXELS_PER_ROW;
 
     for (uint8_t pixel = 0; pixel < PIXELS_PER_ROW; pixel++) {
-        bool win = isWindowSelected(pixel, m_scanline);
+        bool win = isWindowSelected(pixel, *m_scanline);
 
         // Figure out the row and column that we're actually talking about and
         // make sure that if the pixels walk off the edge of our background map
         // that we wrap back around.
         uint16_t col = win ? (pixel - m_winX + WINDOW_ROW_OFFSET) : (m_x + pixel);
-        uint16_t row = win ? (m_scanline - m_winY) : (m_y + m_scanline);
+        uint16_t row = win ? (*m_scanline - *m_winY) : (m_y + *m_scanline);
 
         col %= (TILE_MAP_ROWS * TILE_PIXELS_PER_ROW);
         row %= (TILE_MAP_ROWS * TILE_PIXELS_PER_ROW);
@@ -477,7 +480,7 @@ void GPU::drawBackground(TileSetIndex set, TileMapIndex background, TileMapIndex
             // the RGB values that are associated with the row in the tile that we
             // need to add to our screen buffer.
             optional<uint8_t> palette =
-                (m_mmc.isCGB()) ? std::nullopt : optional<uint8_t>(m_palette);
+                (m_mmc.isCGB()) ? std::nullopt : optional<uint8_t>(*m_palette);
 
             bool flipX = (m_mmc.isCGB()) ? atts & BG_FLIP_X : false;
             bool flipY = (m_mmc.isCGB()) ? atts & BG_FLIP_Y : false;
@@ -532,12 +535,12 @@ void GPU::readSprite(SpriteData & data)
     bool flipY = data.flags & FLIP_Y;
 
     // Figure out which row we are trying to render.
-    uint8_t row = m_scanline - (data.y - SPRITE_Y_OFFSET);
+    uint8_t row = *m_scanline - (data.y - SPRITE_Y_OFFSET);
     if (data.y < SPRITE_Y_OFFSET) {
         // Special case for when the top of a sprite is off the screen.  If the sprite
         // isn't partially on screen, then we can bail here without actually looking
         // up the RGB values.
-        row = SPRITE_Y_OFFSET - data.y + m_scanline;
+        row = SPRITE_Y_OFFSET - data.y + *m_scanline;
         if (row >= data.height) { return; }
     }
 
@@ -708,7 +711,7 @@ bool GPU::SpriteData::isVisible() const
     // We need to figure out if the sprite y <= row < sprite y + height.  The y coordinate
     // of each sprite is offset, so we need to offset our scanline by that same number in
     // order to figure out what row we are rendering relative to the sprite data.
-    uint8_t row = m_gpu.m_scanline + SPRITE_Y_OFFSET;
+    uint8_t row = *(m_gpu.m_scanline) + SPRITE_Y_OFFSET;
     if ((row >= this->y) && (row < (this->y + this->height))) {
         return true;
     }
@@ -732,7 +735,7 @@ void GPU::SpriteData::render(ColorArray & display, ColorArray & bg)
         if (x >= PIXELS_PER_ROW) { continue; }
 
         // Grab the actual index in to the display buffer.
-        uint16_t index = (m_gpu.m_scanline * PIXELS_PER_ROW) + x;
+        uint16_t index = (*(m_gpu.m_scanline) * PIXELS_PER_ROW) + x;
         assert(index < display.size());
 
         // Check the sprite's priority.  If the sprite priority bit is set, the pixels are

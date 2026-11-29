@@ -266,7 +266,7 @@ Processor::Processor(ClockInterface & clock, MemoryController & memory)
 
     OPCODES[0x37] = { "SCF", [this]() { scf(); }, 1, 1 };
 
-    OPCODES[0x10] = { "STOP", [this]() { stop(); }, 1, 1 };
+    OPCODES[0x10] = { "STOP", [this]() { stop(); }, 2, 1 };
 
     OPCODES[0xDE] = { "SBC_a_n",  [this]() { sbc(m_operands[0]); }, 2, 2 };
     OPCODES[0x9F] = { "SBC_a_a",  [this]() { sbc(m_gpr.a);       }, 1, 1 };

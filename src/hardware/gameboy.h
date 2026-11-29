@@ -26,6 +26,8 @@
 #include "configuration.h"
 #include "clockinterface.h"
 
+class ClockedBlock;
+
 class GameBoy final : public GameBoyInterface, public ConfigChangeListener {
 public:
     explicit GameBoy();
@@ -121,6 +123,8 @@ private:
     std::thread m_timer;
 
     std::vector<Processor::Command> m_assembly;
+
+    std::vector<ClockedBlock*> m_hardware;
 
     void run();
     void step();

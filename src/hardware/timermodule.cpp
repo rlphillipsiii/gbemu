@@ -36,7 +36,10 @@ void TimerModule::reset()
 {
     m_ticks = m_rtc = 0;
 
-    m_divider = m_counter = m_modulo = m_control = 0x00;
+    m_divider = 0x00;
+    m_counter = 0x00;
+    m_modulo  = 0x00;
+    m_control = 0x00;
 }
 
 void TimerModule::cycle(uint8_t ticks)
@@ -77,7 +80,10 @@ void TimerModule::cycle(uint8_t ticks)
         // then this increment is going to overflow the register, so we
         // need to set the timer interrupt bit and set the counter back to
         // its initial value.
-        if (0xFF == m_counter++) {
+        bool overflow = 0xFF == m_counter;
+        m_counter++;
+        
+        if (overflow) {
             Interrupts::set(m_memory, InterruptMask::TIMER);
 
             m_counter = m_modulo;

@@ -30,7 +30,7 @@ public:
     virtual inline bool isReadOnly() const { return false; }
 
     virtual void write(uint16_t address, uint8_t value);
-    virtual uint8_t & read(uint16_t address);
+    virtual const uint8_t & read(uint16_t address);
 
     virtual inline uint16_t size() const { return m_size; }
     inline uint16_t offset() const { return m_offset; }
@@ -50,6 +50,12 @@ public:
     size_t length() const;
 
 protected:
+    struct PendingWrite {
+        size_t region;
+        uint16_t address;
+        uint8_t value;
+    };
+  
     MemoryController & m_parent;
 
     uint16_t m_offset;

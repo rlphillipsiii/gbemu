@@ -7,8 +7,7 @@
 #include <atomic>
 
 #include "gameboyinterface.h"
-
-class MemoryController;
+#include "memorycontroller.h"
 
 class JoyPad final {
 public:
@@ -31,7 +30,7 @@ private:
     static const std::unordered_map<ShadowSelect, int> SHADOW_MAP;
     static const std::unordered_map<GameBoyInterface::JoyPadButton, ShadowSelect> BUTTON_MAP;
 
-    uint8_t & m_register;
+    MemoryController::Reference m_register;
 
     std::array<std::atomic<uint8_t>, 2> m_shadow;
 };

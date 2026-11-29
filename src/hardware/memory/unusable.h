@@ -14,7 +14,7 @@ public:
     ~Unusable() = default;
 
     void write(uint16_t, uint8_t) override { }
-    uint8_t & read(uint16_t) override { return m_dummy; }
+    const uint8_t & read(uint16_t) override { return m_dummy; }
 
 private:
     uint8_t m_dummy;

@@ -47,7 +47,7 @@ public:
     void cycle(uint8_t ticks);
     void reset() override;
 
-    inline uint8_t scanline() const { return m_scanline; }
+    inline uint8_t scanline() const { return *m_scanline; }
 
     inline ColorArray && getColorMap()
     {
@@ -56,7 +56,7 @@ public:
     }
 
     void write(uint16_t address, uint8_t value) override;
-    uint8_t & read(uint16_t address) override;
+    const uint8_t & read(uint16_t address) override;
 
     void writeBgPalette(uint8_t index, uint8_t value);
     void writeSpritePalette(uint8_t index, uint8_t value);
@@ -207,14 +207,14 @@ private:
 
     MemoryController & m_mmc;
 
-    uint8_t & m_control;
-    uint8_t & m_status;
-    uint8_t & m_palette;
-    uint8_t & m_x;
-    uint8_t & m_y;
-    uint8_t & m_winX;
-    uint8_t & m_winY;
-    uint8_t & m_scanline;
+    MemoryController::Reference m_control;
+    MemoryController::Reference m_status;
+    MemoryController::Reference m_palette;
+    MemoryController::Reference m_x;
+    MemoryController::Reference m_y;
+    MemoryController::Reference m_winX;
+    MemoryController::Reference m_winY;
+    MemoryController::Reference m_scanline;
 
     RenderState m_state;
 

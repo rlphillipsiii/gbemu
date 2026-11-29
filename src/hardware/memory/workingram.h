@@ -14,7 +14,7 @@ public:
     ~WorkingRam() = default;
 
     void write(uint16_t address, uint8_t value) override;
-    uint8_t & read(uint16_t address) override;
+    const uint8_t & read(uint16_t address) override;
 
     bool isAddressed(uint16_t address) const override;
 

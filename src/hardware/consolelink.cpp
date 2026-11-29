@@ -35,7 +35,7 @@ void ConsoleLink::cycle(uint8_t ticks)
 {
     // TODO: Need to handle CGB high speed mode here, which should just shift
     //       these values down by 1 (i.e. double the speed)
-    const uint16_t count = (m_memory.read(SERIAL_CONTROL_ADDRESS) & LINK_SPEED) ?
+    const uint16_t count = (m_memory.peek(SERIAL_CONTROL_ADDRESS) & LINK_SPEED) ?
         LINK_SPEED_FAST : LINK_SPEED_NORMAL;
 
     m_ticks += ticks;
@@ -84,8 +84,9 @@ void ConsoleLink::finishTransfer(uint8_t data)
 {
     m_memory.write(SERIAL_DATA_ADDRESS, data);
 
-    uint8_t & current = m_memory.read(SERIAL_CONTROL_ADDRESS);
-    current &= ~ConsoleLink::LINK_TRANSFER;
+    
+    auto current = m_memory.read(SERIAL_CONTROL_ADDRESS);
+    current = *current & ~ConsoleLink::LINK_TRANSFER;
 
     Interrupts::set(m_memory, InterruptMask::SERIAL);
 

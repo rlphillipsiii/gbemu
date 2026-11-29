@@ -37,7 +37,7 @@ void WorkingRam::write(uint16_t address, uint8_t value)
     bank(index)[index % m_size] = value;
 }
 
-uint8_t & WorkingRam::read(uint16_t address)
+const uint8_t & WorkingRam::read(uint16_t address)
 {
     if (isShadowAddressed(address)) {
         address -= (m_size * 2);

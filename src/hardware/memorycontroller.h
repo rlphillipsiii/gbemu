@@ -27,6 +27,90 @@
 
 class MemoryController {
 public:
+    class Reference {
+    public:
+        explicit Reference(Reference& other)
+            : Reference(other.m_controller, other.m_address) {}
+
+        inline void operator=(uint8_t value) {
+            m_controller.write(m_address, value);
+        }
+
+        inline void operator=(const Reference& other) {
+            m_controller.write(m_address, *other);
+        }
+        
+        inline uint8_t operator*() const {
+            return m_controller.peek(m_address);
+        }
+
+        inline bool operator>(int value) {
+            return int(m_controller.peek(m_address)) > value;
+        }
+        
+        inline uint8_t operator+(int value) {
+            return m_controller.peek(m_address) + value;
+        }
+        
+        inline uint8_t operator&(uint8_t value) const {
+            return m_controller.peek(m_address) & value;
+        }
+
+        inline uint8_t operator&(MemoryController::Reference& rhs) const {
+            return rhs & m_controller.peek(m_address);
+        }
+        
+        inline uint8_t operator|(uint8_t value) const {
+            return m_controller.peek(m_address) | value;
+        }
+
+        inline void operator++(int) {
+            m_controller.write(m_address, [](uint8_t current) {
+                return current + 1;
+            });
+        }
+
+        inline void operator+=(uint8_t delta) {
+            m_controller.write(m_address, [delta](uint8_t current) {
+                return current + delta;
+            });
+        }
+
+        inline void operator-=(uint8_t delta) {
+            m_controller.write(m_address, [delta](uint8_t current) {
+                return current - delta;
+            });
+        }
+        
+        inline Reference& operator|=(uint8_t value) {
+            m_controller.write(m_address, [value](uint8_t current) {
+                return value | current;
+            });
+            return *this;
+        }
+
+        inline Reference& operator&=(uint8_t value) {
+            m_controller.write(m_address, [value](uint8_t current) {
+                return value & current;
+            });
+            return *this;
+        }
+
+        inline bool operator==(uint8_t value) const {
+            return m_controller.peek(m_address) == value;
+        }
+    private:
+        friend class MemoryController;
+         
+        explicit Reference(MemoryController& controller) :
+            Reference(controller, 0) {}
+        explicit Reference(MemoryController& controller, uint16_t address)
+            : m_controller(controller), m_address(address) {}
+        
+        MemoryController& m_controller;
+        uint16_t m_address;
+    };
+    
     MemoryController(GameBoy & parent);
     ~MemoryController() = default;
 
@@ -38,9 +122,13 @@ public:
     void initialize(uint16_t address, uint8_t value);
 
     void write(uint16_t address, uint8_t value);
-    uint8_t & read(uint16_t address);
-    const uint8_t & peek(uint16_t address);
+    void write(uint16_t address, std::function<uint8_t(uint8_t)>&& mutator);
 
+    void latch();
+    
+    Reference read(uint16_t address);
+    const uint8_t & peek(uint16_t address);
+    
     void reset();
     void setCartridge(const std::string & filename);
 
@@ -94,5 +182,17 @@ private:
     void init();
     void initMemoryBank();
 };
+
+inline bool operator<(int value, MemoryController::Reference& ref) {
+    return value < *ref;
+}
+
+inline bool operator-(uint8_t value, MemoryController::Reference& ref) {
+    return value - *ref;
+}
+
+inline bool operator==(int value, MemoryController::Reference& ref) {
+    return value == *ref;
+}
 
 #endif /* SRC_MEMORYCONTROLLER_H_ */

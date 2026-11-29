@@ -11,7 +11,7 @@ class MemoryController;
 
 class ConsoleLink {
 public:
-    enum LinkAttributes {
+    enum LinkAttributes : uint8_t {
         LINK_TRANSFER = 0x80,
         LINK_SPEED    = 0x02,
         LINK_CLOCK    = 0x01,

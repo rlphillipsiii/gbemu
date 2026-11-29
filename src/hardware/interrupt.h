@@ -33,27 +33,34 @@ enum class InterruptMask : uint8_t {
 };
 
 struct Interrupts {
-    Interrupts(uint8_t & m, uint8_t & s)
+    Interrupts(MemoryController::Reference&& m, MemoryController::Reference&& s)
         : enable(true), mask(m), status(s) { }
     ~Interrupts() = default;
 
     bool enable;
 
-    uint8_t & mask;
-    uint8_t & status;
+    MemoryController::Reference mask;
+    MemoryController::Reference status;
 
-    inline void reset() { enable = true; mask = status = 0x00; }
+    inline void reset()
+    {
+        enable = true;
+        mask = 0x00;
+        status = 0x00;
+    }
 
     static void set(MemoryController & memory, InterruptMask interrupt)
     {
-        uint8_t & current = memory.read(INTERRUPT_FLAGS_ADDRESS);
-        current |= uint8_t(interrupt);
+        memory.write(INTERRUPT_FLAGS_ADDRESS, [&interrupt](uint8_t current) -> uint8_t {
+            return current | uint8_t(interrupt);
+        });
     }
 
     static void clear(MemoryController & memory, InterruptMask interrupt)
     {
-        uint8_t & current = memory.read(INTERRUPT_FLAGS_ADDRESS);
-        current &= ~uint8_t(interrupt);
+        memory.write(INTERRUPT_FLAGS_ADDRESS, [&interrupt](uint8_t current) -> uint8_t {
+            return current & ~uint8_t(interrupt);
+        });
     }
 
     static InterruptMask toMask(InterruptVector vector)

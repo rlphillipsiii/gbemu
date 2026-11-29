@@ -111,6 +111,8 @@ CONFIG += console
 QMAKE_CXXFLAGS += -Wall
 QMAKE_CXXFLAGS += -Werror
 QMAKE_CXXFLAGS += -Wextra
+QMAKE_CXXFLAGS += -Wno-restrict
+QMAKE_CXXFLAGS += -Wno-format-overflow
 
 win32: DEFINES += WIN32
 unix:  DEFINES += LINUX
