@@ -1,3 +1,4 @@
+
 include(../build.pri)
 
 TEMPLATE = lib
@@ -23,8 +24,11 @@ PUBLIC_HEADERS += gbrgb.h
 PUBLIC_HEADERS += util.h
 
 HEADERS += $$PUBLIC_HEADERS
+HEADERS += eventlooper.h
+HEADERS += filedescriptor.h
 
 SOURCES += configuration.cpp
+SOURCES += eventlooper.cpp
 SOURCES += util.cpp
 
 publishHeaders($$PUBLIC_HEADERS)
