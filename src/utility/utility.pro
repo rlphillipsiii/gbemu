@@ -22,10 +22,10 @@ PUBLIC_HEADERS += configuration.h
 PUBLIC_HEADERS += logging.h
 PUBLIC_HEADERS += gbrgb.h
 PUBLIC_HEADERS += util.h
+PUBLIC_HEADERS += eventlooper.h
+PUBLIC_HEADERS += filedescriptor.h
 
 HEADERS += $$PUBLIC_HEADERS
-HEADERS += eventlooper.h
-HEADERS += filedescriptor.h
 
 SOURCES += configuration.cpp
 SOURCES += eventlooper.cpp

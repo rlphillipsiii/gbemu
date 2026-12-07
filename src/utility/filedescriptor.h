@@ -20,7 +20,9 @@ public:
     inline void close() { ::close(m_fd); }
 
     bool operator==(int fd) const { return fd == m_fd; }
-    
+
+    bool valid() const { return m_fd > 0; }
+
     FileDescriptor& operator=(FileDescriptor&& other)
     {
         m_fd = other.release();

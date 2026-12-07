@@ -18,6 +18,8 @@ public:
     void stop();
 
 private:
+    FileDescriptor m_pipe;
+
     Callback m_callback;
     
     std::thread m_thread;

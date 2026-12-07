@@ -44,6 +44,7 @@
 #include "logging.h"
 #include "socketlink.h"
 #include "configuration.h"
+#include "clockedblock.h"
 
 using std::string;
 using std::vector;
@@ -67,7 +68,8 @@ GameBoy::GameBoy()
       m_pauseCpu(false),
       m_pauseTimer(false),
       m_timerPaused(true),
-      m_cpuPaused(true)
+      m_cpuPaused(true),
+      m_looper([this]() { step(); })
 {
     initLink();
     readSpeed();
@@ -77,6 +79,8 @@ GameBoy::GameBoy()
 
 GameBoy::~GameBoy()
 {
+    m_looper.stop();
+
     Configuration::instance().unregisterListener(*this);
 }
 
@@ -177,6 +181,12 @@ void GameBoy::stop()
 
 void GameBoy::step()
 {
+    for (auto block : m_hardware) {
+        block->execute();
+    }
+    m_memory.latch();
+
+#if 0
     while (m_pauseCpu.load(std::memory_order_acquire)) {
         if (!m_cpuPaused.load()) {
             m_cpuPaused.store(true, std::memory_order_release);
@@ -189,6 +199,7 @@ void GameBoy::step()
     }
 
     m_cpu.cycle();
+#endif
 }
 
 void GameBoy::wait()

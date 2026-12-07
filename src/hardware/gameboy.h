@@ -25,6 +25,7 @@
 #include "consolelink.h"
 #include "configuration.h"
 #include "clockinterface.h"
+#include "eventlooper.h"
 
 class ClockedBlock;
 
@@ -125,6 +126,8 @@ private:
     std::vector<Processor::Command> m_assembly;
 
     std::vector<ClockedBlock*> m_hardware;
+
+    EventLooper m_looper;
 
     void run();
     void step();
